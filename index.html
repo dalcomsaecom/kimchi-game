@@ -657,11 +657,15 @@ function adFx(t){
     R(ox+4,oy+42,50,3,'#c9c9d0');R(ox,oy-2,26,8,'#e0218a');g.fillStyle='#fff';g.font='bold 7px sans-serif';g.fillText('ON AIR',ox+2,oy+4);R(ox+30,oy-6,8,4,'#555');R(ox+22,oy-9,8,1,'#777')}
 }
 // 피버타임: 무대 위 아이돌 + 조명 + 컨페티
-const IDOL=[['#ff4fb0','#ffe14f'],['#3fe0d0','#2a2a6a'],['#ffe14f','#e8506a'],['#a678ff','#fff']];
+const IDOL=[['#1c1c28','#ffe14f','#ff4fb0'],['#f4f4f8','#2a2a6a','#3fe0d0'],['#2a2f6a','#e8506a','#ffe14f'],['#6b1f3a','#c9d3da','#a678ff']];
 function feverBack(t){
   const k=S.fever;g.globalAlpha=.28;[0,1,2,3,4,5].forEach(i=>R(((i*34+t*(i%2?2:-2))%200+200)%200-8,0,12,96,['#ff4fb0','#3fe0d0','#ffe14f'][(i+(t>>2))%3]));g.globalAlpha=1;
   R(22,86,148,5,'#2a1f4a');R(22,86,148,1,'#ffe14f');for(let i=0;i<14;i++)R(26+i*10,88,3,2,(i+t>>1)%2?'#ff4fb0':'#3fe0d0');
-  IDOL.forEach(([c,h],i)=>{const x=40+i*37,y=86-((t+i*3>>1)%2)*2;person(x,y,{shirt:c,hair:h,bob:0,work:1});R(x-8,y-37-(t+i)%4,2,2,'#fff');R(x+7,y-35+(t+i*2)%4,2,2,'#ffe14f')});
+  IDOL.forEach(([c,h,a],i)=>{const x=40+i*37,y=86-((t+i*3>>1)%2)*2;person(x,y,{shirt:c,hair:h,bob:0,work:1});
+    R(x-6,y-37,12,3,h);R(x-4,y-40,3,3,h);R(x+1,y-39,4,2,h);R(x-8,y-34,2,6,h);R(x+6,y-34,2,6,h); // 짧은 머리
+    R(x-4,y-18,8,13,'#f4f4f8');R(x-1,y-18,2,10,a);R(x-7,y-18,3,13,c);R(x+4,y-18,3,13,c); // 재킷+셔츠+넥타이
+    if(i%2==0){R(x-6,y-25,5,3,'#111');R(x+1,y-25,5,3,'#111');R(x-1,y-24,2,1,'#111')} // 선글라스
+    R(x-8,y-37-(t+i)%4,2,2,'#fff');R(x+7,y-35+(t+i*2)%4,2,2,a)});
 }
 function feverFront(t){
   for(let i=0;i<46;i++){const x=(i*29+Math.sin((t+i*5)/5)*9+192)%192,y=((t*2.6+i*37)%150)-4;R(x,y,3,2+(i+t>>1)%2,['#ff4fb0','#3fe0d0','#ffe14f','#fff','#a678ff'][i%5])}
