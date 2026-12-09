@@ -135,7 +135,8 @@ main{padding-bottom:150px}
   #mnav #mtap{white-space:nowrap;font-size:clamp(15px,4.6vw,19px)}
   #sheet{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:18;max-height:46vh;background:var(--bg);border:3px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004}
   #sheet[hidden]{display:none}
-  body.so #tub{position:sticky;top:0;z-index:17;background:var(--bg);padding:4px 0}
+  body.so{overflow:hidden}
+  body.so #tub{position:fixed;top:max(4px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));width:auto;z-index:17;background:var(--bg);padding:0}
   body.so #pix{width:auto;max-width:100%;height:calc(100dvh - 46vh - 76px - env(safe-area-inset-bottom,0px));margin:0 auto}
   .sheetHead{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:2px solid var(--line);font:18px var(--disp)}
   .sheetHead button{background:none;border:0;font-size:20px;min-width:44px;min-height:40px;cursor:pointer}
@@ -1090,6 +1091,10 @@ $('tub').addEventListener('pointerdown',e=>{if(e.button)return;stop();tap();hold
 addEventListener('blur',stop);
 $('tub').addEventListener('click',e=>{if(e.detail===0)tap()});
 $('tub').addEventListener('contextmenu',e=>e.preventDefault());
+// 메뉴가 열려 있을 때 그림 영역을 누르면, 어떤 요소가 가로채더라도 담그기가 되게 함
+addEventListener('pointerdown',e=>{if(!document.body.classList.contains('so')||e.target.closest&&e.target.closest('#tub')||e.button)return;
+  const r=$('pix').getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){stop();tap();hold=setInterval(tap,220)}},true);
+addEventListener('pointerup',stop,true);addEventListener('pointercancel',stop,true);
 let armed=0;
 $('reset').onclick=()=>{if(Date.now()-armed<3000){restart();armed=0;$('reset').textContent='처음부터 다시 하기';$('msg').textContent='새 김장철이 시작됐어요.'}else{armed=Date.now();$('reset').textContent='정말 지울까요? 한 번 더 누르세요';setTimeout(()=>$('reset').textContent='처음부터 다시 하기',3000)}};
 setInterval(sceneTick,110);
@@ -1189,7 +1194,7 @@ function layout(){
 }
 function openSheet(id){
   const sh=$('sheet');if(!sh.hidden&&sh.dataset.s==id)return closeSheet();
-  sh.dataset.s=id;$('sheetT').textContent=SHEET_T[id];sh.hidden=false;$('sheetBody').scrollTop=0;document.body.classList.add('so');try{window.scrollTo(0,$('tub').getBoundingClientRect().top+scrollY-4)}catch(e){}
+  sh.dataset.s=id;$('sheetT').textContent=SHEET_T[id];sh.hidden=false;$('sheetBody').scrollTop=0;document.body.classList.add('so');
   if(id=='gLab')S.labSeen=1;navMark()
 }
 function closeSheet(){$('sheet').hidden=true;document.body.classList.remove('so');navMark()}
