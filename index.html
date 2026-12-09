@@ -301,14 +301,14 @@ const earn=()=>S.shop?'매출':(S.best>=500||S.lv.helper)?'품삯':'답례';
 const price=l=>1000+Math.min(l,12)*500+Math.max(0,l-12)*250;
 const spd=l=>Math.min(l,15)*.3+Math.max(0,l-15)*.05;
 const locked=s=>s.at&&S.best<s.at;
-const fresh=()=>({done:0,money:0,work:0,step:0,time:0,boost:0,cd:0,lv:{speed:0,batch:0,helper:0,taste:0,luck:0,auto:0,autoF:0,brand:0},
+const fresh=()=>({done:0,money:0,work:0,step:0,time:0,boost:0,fever:0,cd:0,lv:{speed:0,batch:0,helper:0,taste:0,luck:0,auto:0,autoF:0,brand:0},
  type:0,hot:0,sold:{},ord:null,ordT:50,rt:0,shop:0,factory:0,shopLv:0,workLv:0,labStaff:0,made2:0,asked:{},made:0,ad:0,adMul:1,endless:0,sty:{trad:0,odd:0,kind:0},route:'',ov:[],perm:{price:1,prod:1,veg:1},perks:[],custom:[],failed:[],found:[],labV:3,autoOn:1,best:0,bad:0,badMul:1,halt:0,slow:0,inv:{veg:40,salt:40,chili:40},rate:{veg:1,salt:1,chili:1}});
 let S=fresh();
 try{const v=JSON.parse(localStorage.getItem('kimchi'));if(v&&v.lv)if(v.labV!=3){v.custom=[];v.failed=[];v.found=[];v.type=0;v.hot=0;v.labV=3}if(!v.ov)v.ov=[];if(!v.sold)v.sold={};if(v.ord===undefined)v.ord=null;if(!v.perm)v.perm={price:1,prod:1,veg:1};if(!v.perks)v.perks=[];S=Object.assign(S,v,{lv:{...S.lv,...v.lv}});S.best=Math.max(S.best,S.done)}catch(e){}
 S.endless=0;
 const save=()=>{try{localStorage.setItem('kimchi',JSON.stringify(S))}catch(e){}};
 const cost=s=>s.flat?Math.round(s.base*Math.pow(s.g,S.lv[s.k])/1000)*1000:Math.round(s.base*Math.pow(s.g,S.lv[s.k])*Math.min(60,2+S.lv[s.k]**2*3)/100)*100;
-const power=()=>(1+spd(S.lv.speed))*(1+S.shopLv*.08)*(1+S.lv.autoF*.05)*(S.boost>0?3:1)*S.perm.prod;
+const power=()=>(1+spd(S.lv.speed))*(1+S.shopLv*.08)*(1+S.lv.autoF*.05)*(S.fever>0?4:S.boost>0?3:1)*S.perm.prod;
 const use=k=>k=='chili'?TYPES[S.type][3]:1;
 const FAC_MAX=14;
 const SHOP_UP=[['🪧 간판 새로 달기',1.5e6],['🪑 테이블 늘리기',5e6],['📦 선물 포장 용기',15e6],['🛵 배달 오토바이',45e6]];
@@ -617,6 +617,7 @@ function paint(){
   if(st==2){[[0,0],[1,1],[2,2]].forEach(([i])=>{const x=((t*1.5+i*80)%240)-24;person(x,86,{...NEIGH[i+1],bob:1})});
     R(44,84,104,14,'#a9713f');R(44,84,104,3,'#c98f55');if(S.lv.helper){person(20,122,{...NEIGH[0],work:1});if(S.lv.helper>4)person(172,122,{...NEIGH[2],work:1})}}
   if(st>=3){const n=Math.min(4,1+(S.factory>>1));[[20,112],[168,116],[48,106],[136,106]].slice(0,n).forEach(([x,y],i)=>person(x,y,{shirt:'#eef2f4',hair:'#33241c',apron:'#9fc4d8',cap:1,work:S.halt<=0}))}
+  if(S.fever>0)feverBack(t);
   idleDraw(st,t);
   // 나와 대야 (사장님은 머리띠)
   person(96,104,{shirt:'#2f6f8f',hair:'#33241c',apron:'#f3d36b',bob:swing,cap:st==3});if(st<3)R(89,75-(swing&&frameN%6>=3?1:0),14,2,'#e8506a');
@@ -626,11 +627,45 @@ function paint(){
   jarPix(170,136);
   {const ph=phase();if(ph==3&&st!=3&&st!=5){g.globalAlpha=.34;R(0,0,192,144,'#0a1030');g.globalAlpha=1}else if(ph==2&&st!=3&&st!=5){g.globalAlpha=.12;R(0,0,192,144,'#ff7a45');g.globalAlpha=1}}
   if(S.bad>0&&st>1&&st<5)for(let i=0;i<14;i++)R((i*37+t*2)%192,(i*23+t*5)%96,1,4,'#47608a');
+  adFx(t);if(S.fever>0)feverFront(t);
   if(S.ad>0&&S.adMul==5){ // 홈쇼핑 생방송 화면
     R(0,0,192,3,'#e0218a');R(0,141,192,3,'#e0218a');R(0,0,3,144,'#e0218a');R(189,0,3,144,'#e0218a');
     R(6,124,52,15,'#e0218a');g.fillStyle='#fff';g.font='bold 10px sans-serif';g.fillText('LIVE 매진',10,135);if(t%8<4)R(52,127,3,3,'#fff');
     R(8,102,20,13,'#222');R(28,105,6,7,'#444');R(16,115,3,9,'#222')}
   if(S.boost>0)for(let i=0;i<10;i++)R((i*41+t*7)%192,(i*31+t*3)%100,3,3,['#ffd23f','#fff','#ff7a45'][i%3]);
+}
+
+// 광고 연출: 광고 중 10초마다 4초씩 (전단지 / 인터넷 댓글 / TV 속 김장)
+const CMT=['맛있겠다!','어디예요?','주문각ㅋㅋ','나도 살래','김치 대박','할머니 손맛'];
+function adFx(t){
+  if(S.ad<=0||S.adMul>=5||still)return;
+  const w=(S.ad+3.99)%10;if(w>=4)return;const p=1-w/4,k=S.adMul>=2?2:S.adMul>=1.7?1:0;
+  if(k==0){for(let i=0;i<26;i++){const sp=.7+(i%5)*.12,y=-8+(p*sp*1.3)*(160+i*3)-(i%7)*6,x=(i*47)%186+Math.sin(p*7+i)*14;
+      if(y<-8||y>146)continue;const fl=(t+i)%6<3;R(x,y,fl?6:4,fl?5:7,'#fff');R(x+1,y+1,fl?4:2,1,'#e0218a');R(x+1,y+3,fl?3:2,1,'#999')}
+    g.fillStyle='#e0218a';g.font='bold 10px sans-serif';g.fillText('📄 전단지!',70,50)}
+  else if(k==1){g.font='bold 9px sans-serif';
+    for(let i=0;i<4;i++){const q=p*1.5-i*.22;if(q<0||q>1)continue;const tx=CMT[(i*2+(S.done>>6))%CMT.length],bw=g.measureText(tx).width+8,x=8+(i*43+(S.done%17))%(192-bw-12),y=118-q*70;
+      g.globalAlpha=q<.15?q/.15:q>.8?(1-q)/.2:1;R(x,y,bw,12,'#fff');R(x+4,y+12,3,3,'#fff');R(x,y,bw,1,'#bfe3ff');g.fillStyle='#2b3a55';g.fillText(tx,x+4,y+9);g.globalAlpha=1}
+    R(4,41,50,11,'#3b82f6');g.fillStyle='#fff';g.fillText('📱 댓글 폭주',7,50)}
+  else{const e=Math.min(1,p*6),ox=130,oy=-30+e*74;
+    R(ox-2,oy-2,62,46,'#1d1d22');R(ox,oy,58,40,'#f3d9a8');R(ox,oy+26,58,14,'#b98552');
+    R(ox+4,oy+4,10,8,'#fff3d6');R(ox+6,oy+6,6,4,'#8fd0ee');
+    oval(ox+29,oy+30,15,5,'#d8321c');oval(ox+29,oy+29,11,3,'#f4efe0');
+    const ar=t%4<2?3:0;R(ox+20,oy+10,18,10,'#2f6f8f');R(ox+23,oy+3,12,8,'#f2c39b');R(ox+22,oy+1,14,3,'#33241c');R(ox+14,oy+20-ar+5,6,3,'#e8506a');R(ox+38,oy+23-(3-ar),6,3,'#e8506a');
+    for(let i=0;i<5;i++)R(ox+3+(i*13+t*2)%52,oy+34-(t+i*3)%10,2,2,'#c4301c');
+    if(t%7<1)R(ox,oy+(t*5)%40,58,1,'#fff5');
+    R(ox+4,oy+42,50,3,'#c9c9d0');R(ox,oy-2,26,8,'#e0218a');g.fillStyle='#fff';g.font='bold 7px sans-serif';g.fillText('ON AIR',ox+2,oy+4);R(ox+30,oy-6,8,4,'#555');R(ox+22,oy-9,8,1,'#777')}
+}
+// 피버타임: 무대 위 아이돌 + 조명 + 컨페티
+const IDOL=[['#ff4fb0','#ffe14f'],['#3fe0d0','#2a2a6a'],['#ffe14f','#e8506a'],['#a678ff','#fff']];
+function feverBack(t){
+  const k=S.fever;g.globalAlpha=.28;[0,1,2,3,4,5].forEach(i=>R(((i*34+t*(i%2?2:-2))%200+200)%200-8,0,12,96,['#ff4fb0','#3fe0d0','#ffe14f'][(i+(t>>2))%3]));g.globalAlpha=1;
+  R(22,86,148,5,'#2a1f4a');R(22,86,148,1,'#ffe14f');for(let i=0;i<14;i++)R(26+i*10,88,3,2,(i+t>>1)%2?'#ff4fb0':'#3fe0d0');
+  IDOL.forEach(([c,h],i)=>{const x=40+i*37,y=86-((t+i*3>>1)%2)*2;person(x,y,{shirt:c,hair:h,bob:0,work:1});R(x-8,y-37-(t+i)%4,2,2,'#fff');R(x+7,y-35+(t+i*2)%4,2,2,'#ffe14f')});
+}
+function feverFront(t){
+  for(let i=0;i<46;i++){const x=(i*29+Math.sin((t+i*5)/5)*9+192)%192,y=((t*2.6+i*37)%150)-4;R(x,y,3,2+(i+t>>1)%2,['#ff4fb0','#3fe0d0','#ffe14f','#fff','#a678ff'][i%5])}
+  if(t%6<4){g.font='bold 13px sans-serif';g.fillStyle='#000';g.fillText('🎤 FEVER TIME!',43,55);g.fillStyle='#ff4fb0';g.fillText('🎤 FEVER TIME!',42,54)}
 }
 // 엔딩: 온 가족이 둘러앉아 김치와 수육
 let endTimer=0;
@@ -796,7 +831,7 @@ function workshop(dt){
   if(over()){sfx('win');draw();save()}
 }
 function factory(dt){
-  if(!S.factory||S.halt>0)return;S.made+=facRate(S.factory)*(S.route=='biz'?1.2:1)*S.perm.prod*ovProd()*(S.slow>0?.5:1)*dt;const q=Math.min(Math.floor(S.made),cap());if(q<1)return;
+  if(!S.factory||S.halt>0)return;S.made+=facRate(S.factory)*(S.route=='biz'?1.2:1)*S.perm.prod*ovProd()*(S.slow>0?.5:1)*(S.fever>0?3:1)*dt;const q=Math.min(Math.floor(S.made),cap());if(q<1)return;
   S.made-=q;const before=S.done;S.done+=q;S.money+=q*(sale(S.type)-480);sold(q);
   for(const [m,t] of MILE)if(before<m&&S.done>=m)$('msg').textContent=t;
   if(over()){sfx('win');draw();save()}
@@ -890,7 +925,7 @@ function render(){
   S.best=Math.max(S.best,S.done);
   if(crewN!=S.lv.helper){crewN=S.lv.helper;$('crew').innerHTML=Array.from({length:crewN},(_,i)=>`<span style="animation-delay:-${i*.17}s">${['👵','👩','👴','👨'][i%4]}</span>`).join('')}
   if(S.lv.helper&&!over()&&Date.now()-helpAt>900&&batch()){helpAt=Date.now();swing()}
-  document.body.classList.toggle('partying',S.boost>0);
+  document.body.classList.toggle('partying',S.boost>0||S.fever>0);
   if((S.shop||S.factory)&&!S.route)S.route=leaning();
   const sc=`전통 ${Math.floor(S.sty.trad)} · 개성 ${Math.floor(S.sty.odd)} · 나눔 ${Math.floor(S.sty.kind)}`;
   const rt=S.route?`${ROUTES[S.route].n} 노선: ${ROUTES[S.route].d} (${sc}${S.factory?'':', 공장을 지을 때 다시 정해져요'})`:`지금 성향: ${ROUTES[leaning()].n} (${sc})`;
@@ -903,7 +938,7 @@ function render(){
     $('endP').textContent=`백만 포기 완성! 🥬\n이번 기록 ${fmt(bt)}분${pb&&bt>=pb?` · 최고 기록 ${fmt(pb)}분`:' · 🏆 신기록!'}\n창작 김치 ${S.custom.length}종 · 전통 김치 ${S.found.length}종 발굴${S.factory?` · 공장 ${S.factory}단계`:''}${S.perks.length?` · 영구 보너스 ${S.perks.length}개`:''}`;save()}
   [...$('ads').children].forEach((b,i)=>{const [n,m,at]=ADS[i],c=adCost(m);b.children[0].textContent=n;
     b.children[1].textContent=lockAd(m,at)?adLockText(m,at):`값 ${m}배 · ${fmt(c)}원`;b.disabled=S.ad>0||lockAd(m,at)||S.money<c});
-  $('promo').textContent=S.ad>0?`📣 값 ${S.adMul}배 ${Math.ceil(S.ad)}초`:'';
+  $('promo').textContent=[S.fever>0&&`🎤 피버타임 ${Math.ceil(S.fever)}초`,S.ad>0&&`📣 값 ${S.adMul}배 ${Math.ceil(S.ad)}초`].filter(Boolean).join(' · ');
   $('trouble').textContent=over()?'':[S.bad>0&&`📉 값 하락 ${Math.ceil(S.bad)}초`,S.halt>0&&`⛔ 공장 정지 ${Math.ceil(S.halt)}초`,S.slow>0&&`🐢 생산 절반 ${Math.ceil(S.slow)}초`].filter(Boolean).join(' · ');
   bizCard('bShop','🏪 김치 가게','이제 정식으로 팔아요! 모든 김치 값 1.5배',S.shop?'영업 중':S.best<1000?'1,000포기에 해금':fmt(SHOP_COST)+'원',S.shop||S.best<1000||S.money<SHOP_COST);
   {const l=S.shopLv,u=SHOP_UP[l];$('bShopUp').hidden=!S.shop;bizCard('bShopUp',u?u[0]:'🏪 가게 확장 완료',`김치값·작업속도 +8%씩 (현재 +${l*8}%) · ${l}/4`,u?fmt(u[1])+'원':'MAX',!u||S.money<u[1])}
@@ -969,7 +1004,7 @@ EVENTS.push(
  ()=>['🌧️ 소나기가 와요!','마당에 널어 둔 재료가 젖겠어요.',[['얼른 걷기',()=>say('재료를 모두 지켰어요.')],['금방 그치겠지',()=>{if(Math.random()<.5){S.money+=gain();say('바로 그쳤어요. 일을 계속해 '+fmt(gain())+'원 추가')}else{S.inv.salt=Math.floor(S.inv.salt*.5);say('소금이 절반이나 녹았어요…')}}]]],
  ()=>['🧒 동네 꼬마들의 심부름','"저희가 도울게요!"',[['맡겨 보기',()=>{if(Math.random()<.7){S.inv.veg+=50;S.inv.salt+=50;S.inv.chili+=50;say('재료를 50개씩 날라 줬어요.')}else say('장난만 치다 갔어요.')}],['용돈 주고 돌려보내기',()=>{S.money=Math.floor(S.money*.97);promo(1.5,30);say('착한 소문이 나서 30초간 값 1.5배')}]]],
  ()=>['📢 이장님 마을 방송','"올해 고춧가루 공동구매 합니다~"',[['참여하기',()=>{S.rate.chili=.3;say('고춧가루가 아주 싸졌어요. 장보기를 해 보세요!')}],['됐어요',()=>say('다음 기회에.')]]]);
-let coolT=0,evLeft=0,evNext=40,evLast=-1,mkt=12,hotT=40;
+const FEVER_AT=2000;let feverT=70;let coolT=0,evLeft=0,evNext=40,evLast=-1,mkt=12,hotT=40;
 // 위기 이벤트: 가게나 공장이 있을 때만. 무시하면 가장 나쁜 결과
 let evMiss=null,crisisT=30,crisisLast='';
 const pay=r=>{const c=Math.floor(S.money*r);S.money-=c;return fmt(c)+'원'};
@@ -1099,8 +1134,9 @@ function openEv(){let i;do i=Math.floor(Math.random()*EVENTS.length);while(i==ev
   evLeft=12;$('event').hidden=false;sfx('event')}
 function world(dt){
   if(S.best>=DOOM_AT)doomT-=dt;
+  if(S.best>=FEVER_AT&&!over()&&S.fever<=0&&(feverT-=dt)<=0&&!evLeft){feverT=140+Math.random()*50;S.fever=12;sfx('party');say('🎤 피버타임! 아이돌이 공연 중이에요. 12초간 속도 4배, 마구 눌러요!');burst(60,['#ff4fb0','#3fe0d0','#ffe14f','#fff'],$('tub'),11)}
   giveT-=dt;coolT-=dt;if((stockT-=dt)<=0){stockT=100+Math.random()*80;stockEvent()}
-  for(const k of ['ad','bad','halt','slow'])S[k]=Math.max(0,S[k]-dt);
+  for(const k of ['ad','bad','halt','slow','fever'])S[k]=Math.max(0,S[k]-dt);
   if(S.shop||S.factory)crisisT-=dt;
   if((mkt-=dt)<=0){mkt=12;for(const [k] of SUP)S.rate[k]=.6+Math.random()*.9}
   if((hotT-=dt)<=0){hotT=40;const o=TYPES.map((t,i)=>i).filter(has);S.hot=o[Math.floor(Math.random()*o.length)]}
