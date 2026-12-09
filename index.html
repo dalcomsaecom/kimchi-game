@@ -301,7 +301,7 @@ const earn=()=>S.shop?'매출':(S.best>=500||S.lv.helper)?'품삯':'답례';
 const price=l=>1000+Math.min(l,12)*500+Math.max(0,l-12)*250;
 const spd=l=>Math.min(l,15)*.3+Math.max(0,l-15)*.05;
 const locked=s=>s.at&&S.best<s.at;
-const fresh=()=>({done:0,money:0,work:0,step:0,time:0,boost:0,fever:0,cd:0,lv:{speed:0,batch:0,helper:0,taste:0,luck:0,auto:0,autoF:0,brand:0},
+const fresh=()=>({done:0,money:0,work:0,step:0,time:0,boost:0,fever:0,adK:-1,cd:0,lv:{speed:0,batch:0,helper:0,taste:0,luck:0,auto:0,autoF:0,brand:0},
  type:0,hot:0,sold:{},ord:null,ordT:50,rt:0,shop:0,factory:0,shopLv:0,workLv:0,labStaff:0,made2:0,asked:{},made:0,ad:0,adMul:1,endless:0,sty:{trad:0,odd:0,kind:0},route:'',ov:[],perm:{price:1,prod:1,veg:1},perks:[],custom:[],failed:[],found:[],labV:3,autoOn:1,best:0,bad:0,badMul:1,halt:0,slow:0,inv:{veg:40,salt:40,chili:40},rate:{veg:1,salt:1,chili:1}});
 let S=fresh();
 try{const v=JSON.parse(localStorage.getItem('kimchi'));if(v&&v.lv)if(v.labV!=3){v.custom=[];v.failed=[];v.found=[];v.type=0;v.hot=0;v.labV=3}if(!v.ov)v.ov=[];if(!v.sold)v.sold={};if(v.ord===undefined)v.ord=null;if(!v.perm)v.perm={price:1,prod:1,veg:1};if(!v.perks)v.perks=[];S=Object.assign(S,v,{lv:{...S.lv,...v.lv}});S.best=Math.max(S.best,S.done)}catch(e){}
@@ -628,7 +628,7 @@ function paint(){
   {const ph=phase();if(ph==3&&st!=3&&st!=5){g.globalAlpha=.34;R(0,0,192,144,'#0a1030');g.globalAlpha=1}else if(ph==2&&st!=3&&st!=5){g.globalAlpha=.12;R(0,0,192,144,'#ff7a45');g.globalAlpha=1}}
   if(S.bad>0&&st>1&&st<5)for(let i=0;i<14;i++)R((i*37+t*2)%192,(i*23+t*5)%96,1,4,'#47608a');
   adFx(t);if(S.fever>0)feverFront(t);
-  if(S.ad>0&&S.adMul==5){ // 홈쇼핑 생방송 화면
+  if(S.ad>0&&S.adK==3){ // 홈쇼핑 생방송 화면
     R(0,0,192,3,'#e0218a');R(0,141,192,3,'#e0218a');R(0,0,3,144,'#e0218a');R(189,0,3,144,'#e0218a');
     R(6,124,52,15,'#e0218a');g.fillStyle='#fff';g.font='bold 10px sans-serif';g.fillText('LIVE 매진',10,135);if(t%8<4)R(52,127,3,3,'#fff');
     R(8,102,20,13,'#222');R(28,105,6,7,'#444');R(16,115,3,9,'#222')}
@@ -638,8 +638,8 @@ function paint(){
 // 광고 연출: 광고 중 10초마다 4초씩 (전단지 / 인터넷 댓글 / TV 속 김장)
 const CMT=['맛있겠다!','어디예요?','주문각ㅋㅋ','나도 살래','김치 대박','할머니 손맛'];
 function adFx(t){
-  if(S.ad<=0||S.adMul>=5||still)return;
-  const w=(S.ad+3.99)%10;if(w>=4)return;const p=1-w/4,k=S.adMul>=2?2:S.adMul>=1.7?1:0;
+  if(S.ad<=0||S.adK<0||still)return;
+  const w=(S.ad+3.99)%10;if(w>=4)return;const p=1-w/4,k=S.adK;if(k<0||k>2)return;
   if(k==0){for(let i=0;i<26;i++){const sp=.7+(i%5)*.12,y=-8+(p*sp*1.3)*(160+i*3)-(i%7)*6,x=(i*47)%186+Math.sin(p*7+i)*14;
       if(y<-8||y>146)continue;const fl=(t+i)%6<3;R(x,y,fl?6:4,fl?5:7,'#fff');R(x+1,y+1,fl?4:2,1,'#e0218a');R(x+1,y+3,fl?3:2,1,'#999')}
     g.fillStyle='#e0218a';g.font='bold 10px sans-serif';g.fillText('📄 전단지!',70,50)}
@@ -912,11 +912,11 @@ function storyOld(){
 const lockAd=(m,at)=>m>3?!S.factory:(!S.shop||S.best<at);
 const adLockText=(m,at)=>m>3?'공장을 지으면 해금':!S.shop?'가게를 열면 해금':`${fmt(at)}포기에 해금`;
 const ADS=[['📄 전단지',1.3,500],['📱 인터넷',1.8,500],['📺 TV 광고',3.2,0],['🛍️ 홈쇼핑',5,0]];
-const promo=(mul,sec)=>{S.adMul=S.ad>0?Math.max(S.adMul,mul):mul;S.ad=Math.max(S.ad,sec)};
+const promo=(mul,sec)=>{S.adK=-1;S.adMul=S.ad>0?Math.max(S.adMul,mul):mul;S.ad=Math.max(S.ad,sec)};
 // 광고비는 현재 생산 규모에 비례
 const adCost=m=>Math.max(30000,Math.round((facRate(S.factory)+perBatch(S.lv.batch))*price(S.lv.taste)*(m-1)*10/10000)*10000);
 ADS.forEach(([n,m,at])=>{const b=document.createElement('button');b.className='chip';b.innerHTML='<b></b><small></small>';
-  b.onclick=()=>{const c=adCost(m);if(S.ad>0||lockAd(m,at)||S.money<c)return;S.money-=c;promo(m,40);sfx('party');say(m==5?'📞 홈쇼핑 생방송! "주문 폭주, 매진 임박!" 40초간 값 5배':m>3?'📺 TV 광고 방영! 40초간 값 3.2배':`${n} 시작! 40초간 값 ${m}배`);burst(30,['#f2c14e','#c4301c'],b,9);render();save()};$('ads').append(b)});
+  b.onclick=()=>{const c=adCost(m);if(S.ad>0||lockAd(m,at)||S.money<c)return;S.money-=c;promo(m,40);S.adK=ADS.findIndex(a=>a[1]==m);sfx('party');say(m==5?'📞 홈쇼핑 생방송! "주문 폭주, 매진 임박!" 40초간 값 5배':m>3?'📺 TV 광고 방영! 40초간 값 3.2배':`${n} 시작! 40초간 값 ${m}배`);burst(30,['#f2c14e','#c4301c'],b,9);render();save()};$('ads').append(b)});
 function restart(){miniT=45;mini=null;$('mini').hidden=true;S=fresh();resetCustom();pickI=[];closeEv();evNext=45;crisisT=70;giveT=90;stockT=120;doomT=150;coolT=0;$('ending').hidden=true;save();draw();render();say('새 김장철이 시작됐어요.')}
 $('again').onclick=restart;
 const AUTO_AT=300;
