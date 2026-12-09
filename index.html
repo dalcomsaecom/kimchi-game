@@ -84,6 +84,9 @@ main{padding-bottom:150px}
 #event>div{animation:slide .4s cubic-bezier(.2,1.5,.4,1)}
 @keyframes slide{from{transform:translateY(120%)}}
 .partying #tub{animation:shake .4s infinite}
+#fvBtn{position:fixed;z-index:16;width:68px;height:68px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ff9bd6,#e0218a 70%);color:#fff;font:14px/1.05 var(--disp);cursor:pointer;box-shadow:0 0 0 3px #e0218a,0 4px 14px #0007;animation:fv .7s infinite;display:grid;place-items:center;padding:0;touch-action:manipulation;margin:-34px 0 0 -34px}
+#fvBtn span{display:block;font-size:22px}
+@keyframes fv{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.14) rotate(6deg)}}
 @keyframes shake{25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
 .bar i{transition:width .3s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fx,.pop{display:none}}
@@ -186,6 +189,7 @@ main{padding-bottom:150px}
 <li>그림(대야)을 <b>누르고 있으면</b> 김치가 담가져요.</li>
 <li>번 돈으로 <b>스킬</b>을 올리고, 재료가 떨어지면 <b>장보기</b>를 하세요.</li>
 <li>주문이 오면 <b>그 김치로 바꿔서</b> 제한 시간 안에 채우세요. 김치 시세(📈📉)도 계속 바뀌어요.</li>
+<li>가끔 화면에 뜨는 <b>🎤 FEVER 딱지</b>를 누르면 12초간 속도가 폭발해요. 금방 사라지니 놓치지 마세요!</li>
 <li>나머지는 하다 보면 열려요. 목표는 <b>1,000,000포기</b>!</li>
 </ul></details>
   <div class="count"><b id="done">0</b> <span id="goal">/ 1,000,000 포기</span></div>
@@ -198,6 +202,7 @@ main{padding-bottom:150px}
   <button id="tub" aria-label="김치 담그기 (누르고 있으면 계속 작업)">
     <canvas id="pix" width="192" height="144"></canvas><span id="jar" aria-hidden="true"></span>
   </button>
+  <button id="fvBtn" hidden aria-label="피버타임 시작"><div><span>🎤</span>FEVER</div></button>
   <button class="btn" id="autoBtn"><strong></strong><span></span><em></em></button>
   <div id="crew" aria-hidden="true"></div>
   <p id="msg">대야를 눌러 첫 배추를 절여 보세요. 꾹 누르고 있어도 됩니다.</p>
@@ -224,6 +229,7 @@ main{padding-bottom:150px}
   <button class="btn" id="bShopUp"><strong></strong><span></span><em></em></button>
   <button class="btn" id="bWork"><strong></strong><span></span><em></em></button>
   <button class="btn" id="bFac"><strong></strong><span></span><em></em></button>
+  <button class="btn" id="bLine"><strong></strong><span></span><em></em></button>
   <button class="btn" id="bOv"><strong></strong><span></span><em></em></button>
   <button class="btn" id="feast"><strong></strong><span></span><em></em></button>
   <h2>광고</h2>
@@ -301,7 +307,7 @@ const earn=()=>S.shop?'매출':(S.best>=500||S.lv.helper)?'품삯':'답례';
 const price=l=>1000+Math.min(l,12)*500+Math.max(0,l-12)*250;
 const spd=l=>Math.min(l,15)*.3+Math.max(0,l-15)*.05;
 const locked=s=>s.at&&S.best<s.at;
-const fresh=()=>({done:0,money:0,work:0,step:0,time:0,boost:0,fever:0,adK:-1,cd:0,lv:{speed:0,batch:0,helper:0,taste:0,luck:0,auto:0,autoF:0,brand:0},
+const fresh=()=>({done:0,money:0,work:0,step:0,time:0,boost:0,fever:0,adK:-1,line:0,cd:0,lv:{speed:0,batch:0,helper:0,taste:0,luck:0,auto:0,autoF:0,brand:0},
  type:0,hot:0,sold:{},ord:null,ordT:50,rt:0,shop:0,factory:0,shopLv:0,workLv:0,labStaff:0,made2:0,asked:{},made:0,ad:0,adMul:1,endless:0,sty:{trad:0,odd:0,kind:0},route:'',ov:[],perm:{price:1,prod:1,veg:1},perks:[],custom:[],failed:[],found:[],labV:3,autoOn:1,best:0,bad:0,badMul:1,halt:0,slow:0,inv:{veg:40,salt:40,chili:40},rate:{veg:1,salt:1,chili:1}});
 let S=fresh();
 try{const v=JSON.parse(localStorage.getItem('kimchi'));if(v&&v.lv)if(v.labV!=3){v.custom=[];v.failed=[];v.found=[];v.type=0;v.hot=0;v.labV=3}if(!v.ov)v.ov=[];if(!v.sold)v.sold={};if(v.ord===undefined)v.ord=null;if(!v.perm)v.perm={price:1,prod:1,veg:1};if(!v.perks)v.perks=[];S=Object.assign(S,v,{lv:{...S.lv,...v.lv}});S.best=Math.max(S.best,S.done)}catch(e){}
@@ -703,7 +709,7 @@ function endScene(){
   for(let i=0;i<6;i++){const hx=(i*31+20)%180,hy=62-((t*.7+i*13)%50);if(hy>4){R(hx,hy,2,2,'#ff6f8b');R(hx+3,hy,2,2,'#ff6f8b');R(hx,hy+2,5,2,'#ff6f8b');R(hx+1,hy+4,3,1,'#ff6f8b')}}
   g=pg}
 function startEnd(){endScene();if(!endTimer)endTimer=setInterval(endScene,110)}
-function sceneTick(){frameN++;idleStep(sceneStage());paint();const c=SCENE[sceneStage()]+(sceneStage()==4&&S.best>=720000?' · 🚀 발사 준비':'')+' · '+PH[phase()]+(sceneStage()<2&&winter()?' · ❄️ 겨울':'')+(sceneStage()>1&&S.route?' · '+ROUTES[S.route].n:'');if($('scene').textContent!=c)$('scene').textContent=c}
+function sceneTick(){frameN++;if(!fvBtn.hidden)fvPlace();idleStep(sceneStage());paint();const c=SCENE[sceneStage()]+(sceneStage()==4&&S.best>=720000?' · 🚀 발사 준비':'')+' · '+PH[phase()]+(sceneStage()<2&&winter()?' · ❄️ 겨울':'')+(sceneStage()>1&&S.route?' · '+ROUTES[S.route].n:'');if($('scene').textContent!=c)$('scene').textContent=c}
 function draw(){paint()
 }
 // 효과: 재료 알갱이, 날아가는 김치, 축포
@@ -826,6 +832,8 @@ $('bShopUp').onclick=()=>{const c=(SHOP_UP[S.shopLv]||[])[1];if(!S.shop||!c||S.m
 $('bWork').onclick=()=>{const w=WORK[S.workLv+1];if(!w||!S.shop||S.best<WORK_AT||S.money<w[1])return;S.money-=w[1];S.workLv++;sfx('party');say(S.workLv==1?'🔧 김치 작업장을 열었어요! 이제 직원들이 알아서 담가요.':`🔧 작업장이 커졌어요! 초당 ${WORK_RATE[S.workLv]}포기`);burst(40,['#f2c14e','#7a8794'],$('bWork'),9);draw();render();save()};
 $('labHire').onclick=()=>{const c=HIRE[S.labStaff];if(!c||S.money<c||S.best<LAB_AT)return;S.money-=c;S.labStaff++;sfx('party');say(`🧑‍🔬 연구원 고용! 연구 비용 -15% (총 ${S.labStaff}명)`);render();save()};
 $('feast').onclick=()=>{const c=feastCost();if(S.best<1000||S.cd>0||S.money<c)return;S.money-=c;S.boost=Math.max(S.boost,60);S.cd=120;S.sty.kind+=1;sfx('party');say('🎊 동네 잔치가 벌어졌어요! 60초간 속도 3배');burst(50,['#f2c14e','#e8506a','#4fd1a5'],$('feast'),10);render();save()};
+const LINE_MAX=8,lineCost=l=>Math.round(40e6*Math.pow(3.1,l)/1e5)*1e5;
+$('bLine').onclick=()=>{const c=lineCost(S.line);if(!S.factory||S.line>=LINE_MAX||S.money<c)return;S.money-=c;S.line++;sfx('party');say(`⚙️ 공장 라인 개선 ${S.line}단계! 공장 생산 +${S.line*12}%`);burst(30,['#9fc4d8','#f2c14e'],$('bLine'),9);render();save()};
 $('bOv').onclick=openOverseas;$('bShop').onclick=openShop;$('bFac').onclick=buildFac;
 // 공장은 재료를 알아서 사 오고, 재료비를 뺀 이익을 줌
 function workshop(dt){
@@ -835,7 +843,7 @@ function workshop(dt){
   if(over()){sfx('win');draw();save()}
 }
 function factory(dt){
-  if(!S.factory||S.halt>0)return;S.made+=facRate(S.factory)*(S.route=='biz'?1.2:1)*S.perm.prod*ovProd()*(S.slow>0?.5:1)*(S.fever>0?3:1)*dt;const q=Math.min(Math.floor(S.made),cap());if(q<1)return;
+  if(!S.factory||S.halt>0)return;S.made+=facRate(S.factory)*(S.route=='biz'?1.2:1)*(1+.12*S.line)*S.perm.prod*ovProd()*(S.slow>0?.5:1)*(S.fever>0?3:1)*dt;const q=Math.min(Math.floor(S.made),cap());if(q<1)return;
   S.made-=q;const before=S.done;S.done+=q;S.money+=q*(sale(S.type)-480);sold(q);
   for(const [m,t] of MILE)if(before<m&&S.done>=m)$('msg').textContent=t;
   if(over()){sfx('win');draw();save()}
@@ -949,6 +957,7 @@ function render(){
   {const l=S.workLv,w=WORK[l+1];$('bWork').hidden=!S.shop||S.best<WORK_AT&&!l;bizCard('bWork',w?w[0]:'🔧 작업장 최대',l?`초당 ${WORK_RATE[l]}포기 자동 생산`+(w?` → ${WORK_RATE[l+1]}`:''):'공장 전, 직원들이 알아서 김치를 담가요',w?fmt(w[1])+'원':'MAX',!w||S.money<w[1])}
   {const c=feastCost();$('feast').hidden=S.best<1000;bizCard('feast','🎊 동네 잔치',S.boost>0&&S.cd>60?'60초간 작업 속도 3배, 이웃들이 즐거워해요':'돈을 내고 잔치를 열면 60초간 작업 속도 3배',S.cd>0?`대기 ${Math.ceil(S.cd)}초`:fmt(c)+'원',S.cd>0||S.money<c)}
   {const c=HIRE[S.labStaff];bizCard('labHire',`🧑‍🔬 연구원 고용 ${S.labStaff}/3`,'연구 비용이 15%씩 줄어요',c?fmt(c)+'원':'MAX',!c||S.money<c)}
+  {const l=S.line,c=lineCost(l);$('bLine').hidden=!S.factory;bizCard('bLine',l>=LINE_MAX?'⚙️ 공장 라인 개선 완료':`⚙️ 공장 라인 개선 ${l}/${LINE_MAX}`,`공장 생산 +${l*12}%`+(l<LINE_MAX?` → +${(l+1)*12}%`:''),l>=LINE_MAX?'MAX':fmt(c)+'원',l>=LINE_MAX||S.money<c)}
   const fc=facCost(S.factory),fm=S.factory>=FAC_MAX;
   bizCard('bFac',`🏭 김치 공장${S.factory?` ${S.factory}단계`:''}`,fm?`초당 ${fmt(facRate(S.factory))}포기`:S.factory?`초당 ${fmt(facRate(S.factory))} → ${fmt(facRate(S.factory+1))}포기`:'초당 6포기 자동 생산, 증설할수록 급성장',fm?'MAX':S.best<30000?'30,000포기에 해금':fmt(fc)+'원',fm||S.best<30000||S.money<fc);
   {const n=S.ov.length,full=n>=OV_MAX;bizCard('bOv','🌏 해외 공장'+(n?` ${n}/${OV_MAX}`:''),
@@ -998,9 +1007,20 @@ EVENTS.push(()=>{const c=Math.floor(S.money*.08),n=Math.floor(Math.min(S.done*.1
    [`한정 세트 출시 (${fmt(c)}원)`,()=>{S.money-=Math.min(c,S.money);if(Math.random()<.8){promo(3,50);sfx('party');say('🥓 수육 김치 세트 완판 행진! 50초간 값 3배')}else say('고기가 질겼다는 후기가… 반응이 조용해요.')}],
    [`김치만 납품 (${fmt(n)}포기)`,()=>{const q=protect()?0:Math.min(n,S.done),m=(q||n)*sale(S.type)*(q?3:1);S.done-=q;S.money+=m;say(`${fmt(q||n)}포기를 납품하고 ${fmt(m)}원을 받았어요.`)}],
    ['거절',()=>say('수육은 다음 기회에.')]]]});
+EVENTS.push(
+ ()=>['🎁 이웃이 김치통을 선물했어요','"올해도 잘 담갔네!" 묵직한 보따리를 들고 오셨어요.',[['감사히 받기',()=>{const g=gain();S.money+=g;say(`김치통 값으로 ${fmt(g)}원 상당을 받았어요.`)}],['나눠 먹기',()=>{S.sty.kind+=1;S.boost=Math.max(S.boost,20);say('다 같이 먹었더니 힘이 나요! 20초간 속도 3배')}]]],
+ ()=>['🧊 김치냉장고 대세일','"지금 사면 저장 걱정 끝!"',[['하나 들이기 (돈 3%)',()=>{pay(.03);S.perm.price*=1.02;perk('김치냉장고: 김치값 +2%');say('신선하게 보관돼요. 영구히 값 +2%')}],['안 사요',()=>say('냉장고는 다음에.')]]]);
+const LATE_START=EVENTS.length;
+EVENTS.push(
+ ()=>['🚢 수출 컨테이너 선적 요청','"이번 배에 실으면 해외 매장이 마를 날이 없습니다."',[['선적하기 (돈 12%)',()=>{pay(.12);if(luck(.7)){promo(3,45);sfx('party');say('🚢 무사히 도착! 45초간 값 3배')}else say('배가 늦어졌어요. 비용만 나갔어요.')}],['국내 판매만',()=>say('안전하게 국내에서만 팔기로 했어요.')]]],
+ ()=>['🏆 전국 김치 품평회','대상 후보에 올랐어요. 출품하시겠어요?',[['출품하기 (돈 6%)',()=>{pay(.06);if(luck(.65)){S.perm.price*=1.05;perk('품평회 대상: 김치값 +5%');sfx('win');say('🏆 대상 수상! 영구히 값 +5%')}else say('아쉽게 입상은 놓쳤지만 이름은 알렸어요.')}],['불참',()=>say('이번엔 쉬기로 했어요.')]]],
+ ()=>['🤖 공장 AI 라인 시연회','"자동 조율 시스템을 시험해 보시겠어요?"',[['도입하기 (돈 10%)',()=>{pay(.1);if(luck(.8)){S.perm.prod*=1.05;perk('AI 라인: 생산 +5%');say('🤖 효율이 올랐어요. 영구히 생산 +5%')}else{S.slow=20;say('오작동! 20초간 생산 절반')}}],['지금 그대로',()=>say('손에 익은 방식이 최고죠.')]]],
+ ()=>['🌧️ 폭우로 배추값 출렁','"장마 끝나면 값이 오를지도 몰라요!"',[['미리 사 두기 (장보기 싸짐)',()=>{S.rate.veg=.4;say('배추값이 쌀 때 장보기에서 채우세요!')}],['지켜보기',()=>{S.rate.veg=1.6;say('배추값이 올랐어요… 장보기가 비싸졌어요.')}]]],
+ ()=>['📱 김장 챌린지 영상이 유행!','"#김장챌린지" 영상이 퍼지고 있어요. 참여하면 화제가 될지도?',[['참여하기',()=>{promo(1.8,40);feverT=Math.min(feverT,0);say('📱 영상이 터졌어요! 피버타임 딱지가 곧 떠요.')}],['구경만 하기',()=>say('조용히 구경했어요.')]]],
+ ()=>['🧑‍🍳 스타 셰프의 공장 견학','"비법 소스를 알려 드릴게요."',[['레시피 전수받기',()=>{S.perm.price*=1.03;promo(1.8,30);perk('셰프 비법: 김치값 +3%');say('영구히 값 +3%, 30초간 값 1.8배')}],['우리 방식대로',()=>{S.sty.trad+=1;say('우리 맛을 지키기로 했어요.')}]]]);
 // 3,6~9번은 가게를 연 뒤에만, 10번부터는 가게 열기 전(집·동네)에만
 const SHOP_EV=[3,6,7,8,9],VILLAGE_FROM=EVENTS.length;
-const evOk=i=>i>=VILLAGE_FROM?!S.shop:S.shop||!SHOP_EV.includes(i);
+const evOk=i=>i>=VILLAGE_FROM?!S.shop:i>=LATE_START?!!S.factory:S.shop||!SHOP_EV.includes(i);
 EVENTS.push(
  ()=>['🍜 새참 시간','옆집에서 잔치국수를 말아 왔어요.',[['먹고 힘내기',()=>{S.boost=40;say('든든해요! 40초간 속도 3배')}],['김장부터!',()=>{const g=gain();S.money+=g;say('쉬지 않고 일해 '+fmt(g)+'원을 더 벌었어요.')}]]],
  ()=>['👵 옆집 할머니의 비법','"젓갈은 이렇게 넣는 거야."',[['배워 보기',()=>{if(Math.random()<.75){promo(2,40);say('맛이 확 살았어요! 40초간 값 2배')}else say('너무 어려워서 반만 알아들었어요.')}],['내 방식대로',()=>say('나만의 손맛을 지켰어요.')]]],
@@ -1008,7 +1028,16 @@ EVENTS.push(
  ()=>['🌧️ 소나기가 와요!','마당에 널어 둔 재료가 젖겠어요.',[['얼른 걷기',()=>say('재료를 모두 지켰어요.')],['금방 그치겠지',()=>{if(Math.random()<.5){S.money+=gain();say('바로 그쳤어요. 일을 계속해 '+fmt(gain())+'원 추가')}else{S.inv.salt=Math.floor(S.inv.salt*.5);say('소금이 절반이나 녹았어요…')}}]]],
  ()=>['🧒 동네 꼬마들의 심부름','"저희가 도울게요!"',[['맡겨 보기',()=>{if(Math.random()<.7){S.inv.veg+=50;S.inv.salt+=50;S.inv.chili+=50;say('재료를 50개씩 날라 줬어요.')}else say('장난만 치다 갔어요.')}],['용돈 주고 돌려보내기',()=>{S.money=Math.floor(S.money*.97);promo(1.5,30);say('착한 소문이 나서 30초간 값 1.5배')}]]],
  ()=>['📢 이장님 마을 방송','"올해 고춧가루 공동구매 합니다~"',[['참여하기',()=>{S.rate.chili=.3;say('고춧가루가 아주 싸졌어요. 장보기를 해 보세요!')}],['됐어요',()=>say('다음 기회에.')]]]);
-const FEVER_AT=2000;let feverT=70;let coolT=0,evLeft=0,evNext=40,evLast=-1,mkt=12,hotT=40;
+const FEVER_AT=2000;let feverT=70,fvLeft=0,fvX=.5,fvY=.6;
+const fvBtn=$('fvBtn');
+function fvPlace(){const r=$('pix').getBoundingClientRect();if(r.width<50){fvBtn.style.visibility='hidden';return}fvBtn.style.visibility='';fvBtn.style.left=(r.left+r.width*fvX)+'px';fvBtn.style.top=(r.top+r.height*fvY)+'px'}
+let fvHop=0;
+const fvRand=()=>{let x,y;do{x=.08+Math.random()*.84;y=.34+Math.random()*.54}while(Math.abs(x-fvX)<.2&&Math.abs(y-fvY)<.2);fvX=x;fvY=y};
+function showFv(){fvLeft=12;fvHop=3;fvRand();fvBtn.hidden=false;fvPlace();sfx('event');say('🎤 피버타임 딱지가 떴어요! 사라지기 전에 눌러요!')}
+function hideFv(){if(fvLeft>0||!fvBtn.hidden){fvLeft=0;fvBtn.hidden=true}}
+function startFever(){if(fvBtn.hidden||over())return;hideFv();S.fever=12;feverT=70+Math.random()*40;sfx('party');say('🎤 피버타임! 아이돌이 공연 중이에요. 12초간 속도 4배, 마구 눌러요!');burst(60,['#ff4fb0','#3fe0d0','#ffe14f','#fff'],$('tub'),11)}
+fvBtn.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();startFever()});
+fvBtn.addEventListener('click',()=>startFever());let coolT=0,evLeft=0,evNext=40,evLast=-1,mkt=12,hotT=40;
 // 위기 이벤트: 가게나 공장이 있을 때만. 무시하면 가장 나쁜 결과
 let evMiss=null,crisisT=30,crisisLast='';
 const pay=r=>{const c=Math.floor(S.money*r);S.money-=c;return fmt(c)+'원'};
@@ -1138,7 +1167,8 @@ function openEv(){let i;do i=Math.floor(Math.random()*EVENTS.length);while(i==ev
   evLeft=12;$('event').hidden=false;sfx('event')}
 function world(dt){
   if(S.best>=DOOM_AT)doomT-=dt;
-  if(S.best>=FEVER_AT&&!over()&&S.fever<=0&&(feverT-=dt)<=0&&!evLeft){feverT=140+Math.random()*50;S.fever=12;sfx('party');say('🎤 피버타임! 아이돌이 공연 중이에요. 12초간 속도 4배, 마구 눌러요!');burst(60,['#ff4fb0','#3fe0d0','#ffe14f','#fff'],$('tub'),11)}
+  if(over()||S.fever>0)hideFv();
+  else if(S.best>=FEVER_AT){if(fvLeft>0){if((fvLeft-=dt)<=0){hideFv();feverT=40+Math.random()*30}else if((fvHop-=dt)<=0){fvHop=2.5+Math.random()*1.5;fvRand();fvPlace()}}else if((feverT-=dt)<=0&&!evLeft)showFv()}
   giveT-=dt;coolT-=dt;if((stockT-=dt)<=0){stockT=100+Math.random()*80;stockEvent()}
   for(const k of ['ad','bad','halt','slow','fever'])S[k]=Math.max(0,S[k]-dt);
   if(S.shop||S.factory)crisisT-=dt;
@@ -1317,7 +1347,7 @@ MQ.addEventListener?MQ.addEventListener('change',layout):MQ.addListener(layout);
 let last=Date.now(),tick=0;
 setInterval(()=>{const now=Date.now(),dt=Math.min(1,(now-last)/1000);last=now;
   if(mini)return miniTick(dt);
-  if(S.best>=MINI_AT&&!over()&&(miniT-=dt)<=0&&!evLeft&&coolT<=0){miniT=150+Math.random()*60;return openMini()}
+  if(S.best>=MINI_AT&&!over()&&(miniT-=dt)<=0&&!evLeft&&coolT<=0){miniT=(S.best>=100000?105:150)+Math.random()*50;return openMini()}
   if(over())closeEv();
   if(!over()){S.time+=dt;ordTick(dt);spoil(dt);for(const k in S.sold)S.sold[k]*=Math.exp(-dt/900);world(dt);factory(dt);workshop(dt);const hands=(Math.min(S.lv.helper,10)+Math.max(0,S.lv.helper-10)*.25)*1.2;if(S.best>=AUTO_AT&&S.autoOn){autoAcc+=dt;while(autoAcc>=.22){autoAcc-=.22;if(batch())swing();work(power())}}if(hands)work(hands*power()*dt)}
   S.boost=Math.max(0,S.boost-dt);S.cd=Math.max(0,S.cd-dt);render();if(++tick%20==0)save()},100);
