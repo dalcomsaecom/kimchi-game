@@ -60,9 +60,10 @@ details ul{margin:8px 0;padding-left:20px}
 #event h2{font-size:20px}
 #event p{margin:4px 0 10px}
 main{padding-bottom:150px}
-#credit{grid-column:1/-1;text-align:center;font-size:12px;color:var(--mut);margin-top:8px}
-#credit a{color:inherit;text-decoration:underline}
-#credit p{margin:2px 0;word-break:keep-all}
+#ord{background:var(--panel);border:3px solid var(--red);border-radius:12px;padding:8px 10px;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;text-align:center;word-break:keep-all}
+#ord[hidden]{display:none}
+#ord i{flex:1 0 100%;height:8px;background:#0002;border-radius:4px;overflow:hidden}
+#ord u{display:block;height:100%;background:var(--red)}
 #types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));word-break:keep-all}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
 .glove{transform-box:fill-box;transform-origin:50% 90%;transition:transform .1s}
@@ -131,8 +132,11 @@ main{padding-bottom:150px}
   #mnav button[aria-pressed=true]{background:color-mix(in srgb,var(--red) 18%,var(--panel))}
   #mnav #mtap{flex:1.6;background:var(--red);color:#fff;font:19px var(--disp);touch-action:none;user-select:none;-webkit-user-select:none}
   #mnav #mtap:active{transform:scale(.96)}
-  #sheet{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:18;max-height:56vh;background:var(--bg);border:3px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004}
+  #mnav #mtap{white-space:nowrap;font-size:clamp(15px,4.6vw,19px)}
+  #sheet{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:18;max-height:46vh;background:var(--bg);border:3px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004}
   #sheet[hidden]{display:none}
+  body.so #tub{position:sticky;top:0;z-index:17;background:var(--bg);padding:4px 0}
+  body.so #pix{width:auto;max-width:100%;height:calc(100dvh - 46vh - 76px - env(safe-area-inset-bottom,0px));margin:0 auto}
   .sheetHead{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:2px solid var(--line);font:18px var(--disp)}
   .sheetHead button{background:none;border:0;font-size:20px;min-width:44px;min-height:40px;cursor:pointer}
   #sheetBody{overflow-y:auto;padding:10px max(14px,env(safe-area-inset-left,0px)) 14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
@@ -152,16 +156,17 @@ main{padding-bottom:150px}
 <main>
 <header>
   <h1>김장게임</h1>
+  <details class="wide" id="help" open><summary>플레이 방법</summary>
+<ul>
+<li>그림(대야)을 <b>누르고 있으면</b> 김치가 담가져요.</li>
+<li>번 돈으로 <b>스킬</b>을 올리고, 재료가 떨어지면 <b>장보기</b>를 하세요.</li>
+<li>주문이 오면 <b>그 김치로 바꿔서</b> 제한 시간 안에 채우세요. 김치 시세(📈📉)도 계속 바뀌어요.</li>
+<li>나머지는 하다 보면 열려요. 목표는 <b>1,000,000포기</b>!</li>
+</ul></details>
   <div class="count"><b id="done">0</b> <span id="goal">/ 1,000,000 포기</span></div>
   <div class="bar"><i id="fill"></i></div>
   <div class="stats"><span id="money"></span><span id="rate"></span><span id="time"></span><span id="promo"></span><span id="trouble" class="low"></span></div>
 </header>
-<details class="wide" id="help" open><summary>플레이 방법</summary>
-<ul>
-<li>그림(대야)을 <b>누르고 있으면</b> 김치가 담가져요.</li>
-<li>번 돈으로 <b>스킬</b>을 올리고, 재료가 떨어지면 <b>장보기</b>를 하세요.</li>
-<li>나머지는 하다 보면 열려요. 목표는 <b>1,000,000포기</b>!</li>
-</ul></details>
 <section>
   <div class="steps" id="steps"><div>절이기</div><div>헹구기</div><div>양념</div><div>통 담기</div></div>
   <div id="scene"></div>
@@ -210,7 +215,6 @@ main{padding-bottom:150px}
   <button class="small" id="mute"></button>
   <button class="small" id="reset">처음부터 다시 하기</button>
 </section>
-<footer id="credit"><p>진행 상황은 이 기기의 브라우저에 저장돼요. 브라우저 데이터를 지우면 사라지고, 다른 기기로는 옮길 수 없어요.</p></footer>
 </main>
 <div id="sheet" hidden><div class="sheetHead"><b id="sheetT"></b><button id="sheetX" aria-label="닫기">✕</button></div><div id="sheetBody"></div></div>
 <nav id="mnav" aria-label="메뉴">
@@ -270,9 +274,9 @@ const price=l=>1000+Math.min(l,12)*500+Math.max(0,l-12)*250;
 const spd=l=>Math.min(l,15)*.3+Math.max(0,l-15)*.05;
 const locked=s=>s.at&&S.best<s.at;
 const fresh=()=>({done:0,money:0,work:0,step:0,time:0,boost:0,cd:0,lv:{speed:0,batch:0,helper:0,taste:0,luck:0,auto:0,autoF:0,brand:0},
- type:0,hot:0,sold:{},shop:0,factory:0,shopLv:0,workLv:0,labStaff:0,made2:0,asked:{},made:0,ad:0,adMul:1,endless:0,sty:{trad:0,odd:0,kind:0},route:'',ov:[],perm:{price:1,prod:1,veg:1},perks:[],custom:[],failed:[],found:[],labV:3,autoOn:1,best:0,bad:0,badMul:1,halt:0,slow:0,inv:{veg:40,salt:40,chili:40},rate:{veg:1,salt:1,chili:1}});
+ type:0,hot:0,sold:{},ord:null,ordT:50,rt:0,shop:0,factory:0,shopLv:0,workLv:0,labStaff:0,made2:0,asked:{},made:0,ad:0,adMul:1,endless:0,sty:{trad:0,odd:0,kind:0},route:'',ov:[],perm:{price:1,prod:1,veg:1},perks:[],custom:[],failed:[],found:[],labV:3,autoOn:1,best:0,bad:0,badMul:1,halt:0,slow:0,inv:{veg:40,salt:40,chili:40},rate:{veg:1,salt:1,chili:1}});
 let S=fresh();
-try{const v=JSON.parse(localStorage.getItem('kimchi'));if(v&&v.lv)if(v.labV!=3){v.custom=[];v.failed=[];v.found=[];v.type=0;v.hot=0;v.labV=3}if(!v.ov)v.ov=[];if(!v.sold)v.sold={};if(!v.perm)v.perm={price:1,prod:1,veg:1};if(!v.perks)v.perks=[];S=Object.assign(S,v,{lv:{...S.lv,...v.lv}});S.best=Math.max(S.best,S.done)}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('kimchi'));if(v&&v.lv)if(v.labV!=3){v.custom=[];v.failed=[];v.found=[];v.type=0;v.hot=0;v.labV=3}if(!v.ov)v.ov=[];if(!v.sold)v.sold={};if(v.ord===undefined)v.ord=null;if(!v.perm)v.perm={price:1,prod:1,veg:1};if(!v.perks)v.perks=[];S=Object.assign(S,v,{lv:{...S.lv,...v.lv}});S.best=Math.max(S.best,S.done)}catch(e){}
 S.endless=0;
 const save=()=>{try{localStorage.setItem('kimchi',JSON.stringify(S))}catch(e){}};
 const cost=s=>s.flat?Math.round(s.base*Math.pow(s.g,S.lv[s.k])/1000)*1000:Math.round(s.base*Math.pow(s.g,S.lv[s.k])*Math.min(60,2+S.lv[s.k]**2*3)/100)*100;
@@ -289,8 +293,11 @@ const perBatch=l=>Math.round(BATCH[l]*(1+S.factory*.2)); // 공장 설비가 클
 const batch=()=>Math.max(0,Math.min(perBatch(S.lv.batch),cap(),...SUP.filter(([k])=>use(k)).map(([k])=>Math.floor(S.inv[k]/use(k)))));
 const unit=([k,,p])=>Math.max(1,Math.round(p*(S.lv.auto>=4?Math.min(S.rate[k],1.5):S.rate[k])*(k=='veg'?S.perm.veg:1)*(1-Math.max(0,S.lv.auto-1)*.06)));
 const SAT_K=3000,sat=i=>Math.max(.08,Math.pow(1+(S.sold[i]||0)/SAT_K,-.75));
-const sale=i=>Math.round(Math.max(.8,Math.min(1,Math.sqrt(3000/(S.best+1))))*sat(i)*price(S.lv.taste)*TYPES[i][2]*(S.hot==i?2:1)*(S.shop?1.5:1)*(S.bad>0?S.badMul:1)*(S.ad>0?S.adMul:1)*routeMul(i)*S.perm.price*(1+S.lv.brand*.04)*(1+S.shopLv*.08)*ovPrice());
+const dem=i=>1+.4*Math.sin((S.time||0)/(35+i*7%40)*2+i*1.9);
+const sale=i=>Math.round(dem(i)*Math.max(.8,Math.min(1,Math.sqrt(3000/(S.best+1))))*sat(i)*price(S.lv.taste)*TYPES[i][2]*(S.hot==i?2:1)*(S.shop?1.5:1)*(S.bad>0?S.badMul:1)*(S.ad>0?S.adMul:1)*routeMul(i)*S.perm.price*(1+S.lv.brand*.04)*(1+S.shopLv*.08)*ovPrice());
 function buy(x,n){const k=x[0];n=Math.min(n,Math.floor(S.money/unit(x)));if(n>0){S.money-=n*unit(x);S.inv[k]+=n}}
+function spoil(dt){const keep=Math.max(60,perBatch(S.lv.batch)*10),x=S.inv.veg;if(x>keep){const l=Math.floor((x-keep)*Math.min(1,dt*.04));if(l>0){S.inv.veg-=l;spoilN+=l;if(spoilN>=keep*.3){say(`🥬 오래 둔 배추 ${fmt(spoilN)}개가 시들었어요. 필요한 만큼만 사 두세요.`);spoilN=0}}}}
+let spoilN=0;
 function restock(){
   for(const x of SUP){const k=x[0],want=perBatch(S.lv.batch)*2;
     if(S.lv.auto&&S.inv[k]<want*2)buy(x,want*5);
@@ -655,7 +662,24 @@ function swing(){swingAt=Date.now();const t=$('tub'),c='work'+S.step;t.classList
   burst(7,[['#fff','#e8e4d8'],['#5fb4d8','#bfe6f5'],['#d8321c','#ff7a45'],['#d8321c','#7fb251']][S.step],t,6)}
 function pop(t){const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left=30+Math.random()*40+'%';d.style.top='25%';$('tub').append(d);setTimeout(()=>d.remove(),900)}
 const MILE=[[20000,'2만 포기. 구청에서 표창장이 왔어요.'],[100000,'10만 포기! 해외에서 주문이 들어와요.'],[300000,'30만 포기. 배추밭을 통째로 계약했어요.'],[500000,'절반! 50만 포기를 담갔어요.'],[800000,'80만 포기. 온 나라 김치냉장고가 꽉 찼어요.'],[10,'첫 10포기! 이웃들이 냄새를 맡았어요.'],[100,'100포기. 아파트 한 동이 먹을 양이에요.'],[500,'500포기. 고춧가루 트럭이 도착했어요.'],[1000,'1,000포기! 지역 신문에서 취재를 왔어요.'],[3000,'3,000포기. 온 동네가 고무장갑을 꼈어요.'],[5000,'5,000포기. 김치냉장고 회사에서 연락이 왔어요.'],[8000,'8,000포기. 배추밭이 바닥을 보여요.'],[10000,'만 포기 돌파! 🎊 이제 시작이에요.'],[1000000,'백만 포기 완성! 🎊 수육 삶읍시다.']];
-const sold=q=>{S.sold[S.type]=(S.sold[S.type]||0)+q};
+const sold=q=>{S.sold[S.type]=(S.sold[S.type]||0)+q;if(S.ord&&S.ord.type==S.type)S.ord.got+=q};
+// 시간 제한 주문: 지정한 김치를 제한 시간 안에 담그면 큰 보상
+let ordEl=null,ordKey='';
+function ordMake(){
+  const o=TYPES.map((t,i)=>i).filter(i=>has(i)&&i!=S.type);if(!o.length)return;
+  const type=o[Math.floor(Math.random()*o.length)],t=Math.round(75+Math.random()*30),need=Math.max(12,Math.round(S.rt*t*.5/5)*5);
+  S.ord={type,need,got:0,t,max:t,pay:Math.round(need*sale(type)*3)};say(`📦 새 주문! ${TYPES[type][0]} ${fmt(need)}포기를 ${t}초 안에!`);sfx('event')}
+function ordTick(dt){
+  if(!ordEl){ordEl=document.createElement('div');ordEl.id='ord';ordEl.hidden=true;ordEl.innerHTML='<b></b><span></span><i><u></u></i><button class="small"></button>';$('msg').after(ordEl);
+    ordEl.querySelector('button').onclick=()=>{if(S.ord&&has(S.ord.type)){S.type=S.ord.type;sfx('coin');render()}}}
+  S.rt=S.rt*(1-dt*.1)+(S.done-(ordTick.last??S.done))/Math.max(dt,.001)*dt*.1;ordTick.last=S.done;
+  if(!S.ord){ordEl.hidden=true;if(S.best>=300&&(S.ordT-=dt)<=0&&!evLeft)ordMake();return}
+  const o=S.ord;o.t-=dt;
+  if(o.got>=o.need){S.money+=o.pay;say(`📦 주문 완료! ${TYPES[o.type][0]} ${fmt(o.need)}포기, ${fmt(o.pay)}원을 받았어요.`);pop('+'+fmt(o.pay)+'원');sfx('win');S.ord=null;S.ordT=20+Math.random()*20;ordEl.hidden=true;return}
+  if(o.t<=0){say(`📦 ${TYPES[o.type][0]} 주문을 못 채웠어요. 손님이 돌아갔어요.`);hurt(.85,20);S.ord=null;S.ordT=25+Math.random()*20;ordEl.hidden=true;return}
+  ordEl.hidden=false;const k=[o.type,Math.ceil(o.t),Math.floor(o.got),S.type==o.type].join();
+  if(k!=ordKey){ordKey=k;const[b,sp,bar,bt]=[...ordEl.children];b.textContent='📦 주문 · '+TYPES[o.type][0];sp.textContent=` ${fmt(Math.min(o.got,o.need))}/${fmt(o.need)}포기 · ${Math.ceil(o.t)}초 · 보상 ${fmt(o.pay)}원`;
+    bar.firstChild.style.width=Math.min(100,o.got/o.need*100)+'%';bt.hidden=S.type==o.type;bt.textContent='이 김치로 바꾸기'}}
 function work(a){
   if(over())return;
   restock();if(S.type>=BASE_N)S.sty.odd+=.05;else if(S.type!=0&&S.type!=5)S.sty.trad+=.05;
@@ -867,7 +891,7 @@ function render(){
     +(!over()?Array.from({length:Math.min(3,S.factory)},(_,l)=>'<div class="belt">'+[0,1,2,3].map(i=>`<i style="animation-delay:-${i+l*.4}s">${icon(S.type,3)}</i>`).join('')+'</div>').join(''):'')}
     const rank=TYPES.map((t,i)=>i).sort((x,y)=>(has(y)-has(x))||(has(x)?sale(y)-sale(x):x-y)||x-y);
   [...$('types').children].forEach((b,i)=>{const t=TYPES[i],open=has(i);b.style.order=rank.indexOf(i);b.hidden=!open&&i!=5;b.disabled=!open;b.className='chip'+(S.type==i?' on':'');
-    b.children[0].textContent=(S.hot==i?'🔥 ':'')+t[0];b.children[1].textContent=open?`${earn()} ${fmt(sale(i))}원 · 고춧가루 ${t[3]}`:'100포기에 해금'});
+    b.children[0].textContent=(S.hot==i?'🔥 ':'')+t[0];b.children[1].textContent=open?`${dem(i)>1.2?'📈 ':dem(i)<.8?'📉 ':''}${earn()} ${fmt(sale(i))}원 · 고춧가루 ${t[3]}`:'100포기에 해금'});
   for(const {x,l,bs} of marketEls){const [k,n]=x,r=S.rate[k];
     l.textContent=`${n} ${fmt(S.inv[k])}개 · ${fmt(unit(x))}원${r<.85?' ▼쌈':r>1.2?' ▲비쌈':''}`;
     l.className=S.inv[k]<perBatch(S.lv.batch)*2?'low':'';
@@ -944,8 +968,13 @@ const CRISIS=[
 // 담가 둔 김치가 나가는 이벤트 (최대 보유량의 30%)
 let giveT=35,stockT=120;
 // 여윳돈의 일부가 주식에 들어가 있다는 설정: 메뉴 없이 알아서 오르내려요
+function stockChoice(){
+  const big=S.factory>0,stake=Math.round(S.money*(big?.5:.4)),up=Math.random()<.5,p=up?(big?.1:.05)+Math.random()*(big?.2:.15):(big?.15:.05)+Math.random()*(big?.1:.1),d=Math.round(stake*p);
+  const hold=()=>{S.money+=up?d:-d;say(up?`📈 그대로 뒀더니 주식이 올랐어요! +${fmt(d)}원`:`📉 그대로 뒀더니 주식이 떡락했어요… -${fmt(d)}원`);pop((up?'+':'-')+fmt(d)+'원');sfx(up?'buy':'s3')};
+  const out=()=>say(up?'📈 투자금을 뺐더니 주식이 올랐어요. 아쉽지만 안전하게 지켰어요.':'📉 투자금을 빼길 잘했어요! 뒤이어 주식이 떡락했어요.');
+  showChoice({t:'📊 주식 차트가 심상치 않아요',p:`투자해 둔 ${fmt(stake)}원이 있어요. 지금 빼 둘까요, 그대로 둘까요? 20초 안에 정하지 않으면 그대로 둬요.`,c:[['투자금 빼기',out],['그대로 두기',hold]],miss:hold})}
 function stockEvent(){
-  if(S.money<500000)return;const big=S.factory>0,stake=S.money*(big?.5:.4),up=Math.random()<.5,p=up?(big?.1:.05)+Math.random()*(big?.2:.15):-((big?.15:.05)+Math.random()*(big?.1:.1)),d=Math.round(stake*p);
+  if(S.money<500000)return;if(!evLeft&&!mini&&Math.random()<.6)return stockChoice();const big=S.factory>0,stake=S.money*(big?.5:.4),up=Math.random()<.5,p=up?(big?.1:.05)+Math.random()*(big?.2:.15):-((big?.15:.05)+Math.random()*(big?.1:.1)),d=Math.round(stake*p);
   S.money+=d;const pc=Math.round(Math.abs(p)*100);
   say(up?`📈 주식이 올라서 투자금이 ${pc}% 늘었어요! +${fmt(d)}원`:`📉 주식이 내려서 투자금이 ${pc}% 줄었어요. -${fmt(-d)}원`);
   pop((up?'+':'-')+fmt(Math.abs(d))+'원');sfx(up?'buy':'s3')}
@@ -1160,10 +1189,10 @@ function layout(){
 }
 function openSheet(id){
   const sh=$('sheet');if(!sh.hidden&&sh.dataset.s==id)return closeSheet();
-  sh.dataset.s=id;$('sheetT').textContent=SHEET_T[id];sh.hidden=false;$('sheetBody').scrollTop=0;
+  sh.dataset.s=id;$('sheetT').textContent=SHEET_T[id];sh.hidden=false;$('sheetBody').scrollTop=0;document.body.classList.add('so');try{window.scrollTo(0,$('tub').getBoundingClientRect().top+scrollY-4)}catch(e){}
   if(id=='gLab')S.labSeen=1;navMark()
 }
-function closeSheet(){$('sheet').hidden=true;navMark()}
+function closeSheet(){$('sheet').hidden=true;document.body.classList.remove('so');navMark()}
 function navMark(){document.querySelectorAll('#mnav [data-s]').forEach(b=>b.setAttribute('aria-pressed',!$('sheet').hidden&&$('sheet').dataset.s==b.dataset.s))}
 document.querySelectorAll('#mnav [data-s]').forEach(b=>b.addEventListener('click',()=>openSheet(b.dataset.s)));
 $('sheetX').onclick=closeSheet;
@@ -1186,7 +1215,7 @@ setInterval(()=>{const now=Date.now(),dt=Math.min(1,(now-last)/1000);last=now;
   if(mini)return miniTick(dt);
   if(S.best>=MINI_AT&&!over()&&(miniT-=dt)<=0&&!evLeft&&coolT<=0){miniT=150+Math.random()*60;return openMini()}
   if(over())closeEv();
-  if(!over()){S.time+=dt;for(const k in S.sold)S.sold[k]*=Math.exp(-dt/900);world(dt);factory(dt);workshop(dt);const hands=(Math.min(S.lv.helper,10)+Math.max(0,S.lv.helper-10)*.25)*1.2;if(S.best>=AUTO_AT&&S.autoOn){autoAcc+=dt;while(autoAcc>=.22){autoAcc-=.22;if(batch())swing();work(power())}}if(hands)work(hands*power()*dt)}
+  if(!over()){S.time+=dt;ordTick(dt);spoil(dt);for(const k in S.sold)S.sold[k]*=Math.exp(-dt/900);world(dt);factory(dt);workshop(dt);const hands=(Math.min(S.lv.helper,10)+Math.max(0,S.lv.helper-10)*.25)*1.2;if(S.best>=AUTO_AT&&S.autoOn){autoAcc+=dt;while(autoAcc>=.22){autoAcc-=.22;if(batch())swing();work(power())}}if(hands)work(hands*power()*dt)}
   S.boost=Math.max(0,S.boost-dt);S.cd=Math.max(0,S.cd-dt);render();if(++tick%20==0)save()},100);
 if(over())$('msg').textContent='백만 포기 완성! 🎊 수육 삶읍시다.';
 draw();render();
