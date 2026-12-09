@@ -121,7 +121,7 @@ main{padding-bottom:150px}
 #mini p{margin:0;word-break:keep-all}
 #mcv{width:100%;aspect-ratio:75/55;image-rendering:pixelated;touch-action:none;cursor:grab;border-radius:6px}
 #mini .chip{flex:none;font:18px var(--disp)}
-#mnav,#sheet{display:none}
+#mnav,#sheet,#soHud{display:none}
 .dot{position:absolute;top:2px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--green);display:none}
 .dot.warn{background:var(--red)}.dot.on{display:block}
 @media(max-width:700px){
@@ -136,6 +136,9 @@ main{padding-bottom:150px}
   #sheet{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:18;max-height:46vh;background:var(--bg);border:3px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004}
   #sheet[hidden]{display:none}
   body.so{overflow:hidden}
+  body.so::before{content:"";position:fixed;inset:0;background:var(--bg);z-index:14}
+  body.so #soHud{display:block}
+  #soHud{position:fixed;z-index:17;top:max(10px,calc(env(safe-area-inset-top,0px) + 10px));left:max(22px,calc(env(safe-area-inset-left,0px) + 22px));background:#000a;color:#fff;border-radius:8px;padding:3px 8px;font:14px var(--disp);pointer-events:none}
   body.so #tub{position:fixed;top:max(4px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));width:auto;z-index:17;background:var(--bg);padding:0}
   body.so #pix{width:auto;max-width:100%;height:calc(100dvh - 46vh - 76px - env(safe-area-inset-bottom,0px));margin:0 auto}
   .sheetHead{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:2px solid var(--line);font:18px var(--disp)}
@@ -217,6 +220,7 @@ main{padding-bottom:150px}
   <button class="small" id="reset">처음부터 다시 하기</button>
 </section>
 </main>
+<div id="soHud" aria-hidden="true"></div>
 <div id="sheet" hidden><div class="sheetHead"><b id="sheetT"></b><button id="sheetX" aria-label="닫기">✕</button></div><div id="sheetBody"></div></div>
 <nav id="mnav" aria-label="메뉴">
   <button data-s="gMarket">🛒<span>장보기</span><i class="dot"></i></button>
@@ -857,7 +861,7 @@ const AUTO_AT=300;
 $('autoBtn').onclick=()=>{S.autoOn=S.autoOn?0:1;sfx('s3');render();save()};
 function bizCard(id,name,desc,label,off){const [a,b,c]=$(id).children;a.textContent=name;b.textContent=desc;c.textContent=label;$(id).disabled=off}
 function render(){
-  renderLab();
+  renderLab();$('soHud').textContent=`🥬 ${fmt(S.done)} 포기 · 💰 ${fmt(S.money)}원`;
   if(typeof navDots=='function')navDots();
   S.best=Math.max(S.best,S.done);
   if(crewN!=S.lv.helper){crewN=S.lv.helper;$('crew').innerHTML=Array.from({length:crewN},(_,i)=>`<span style="animation-delay:-${i*.17}s">${['👵','👩','👴','👨'][i%4]}</span>`).join('')}
