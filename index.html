@@ -1091,19 +1091,23 @@ let hold=null;
 let autoAcc=0;
 let lowAt=0;
 const tap=()=>{if(!over()&&batch()){swing();sfx('s'+S.step,180)}else if(!over()&&Date.now()-lowAt>1500){lowAt=Date.now();pop('재료 부족! 장보기');sfx('s3')}work(power());render()};
-const stop=()=>{clearInterval(hold);hold=null};
-$('tub').addEventListener('pointerdown',e=>{if(e.button)return;stop();tap();hold=setInterval(tap,220)});
+let holdId=null;
+const stop=e=>{if(e&&e.pointerId!==undefined&&holdId!==null&&e.pointerId!==holdId)return;clearInterval(hold);hold=null;holdId=null};
+$('tub').addEventListener('pointerdown',e=>{if(e.button)return;stop();holdId=e.pointerId;tap();hold=setInterval(tap,220)});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>$('tub').addEventListener(n,stop));
 addEventListener('blur',stop);
 $('tub').addEventListener('click',e=>{if(e.detail===0)tap()});
 $('tub').addEventListener('contextmenu',e=>e.preventDefault());
 // 메뉴가 열려 있을 때 그림 영역을 누르면, 어떤 요소가 가로채더라도 담그기가 되게 함
 addEventListener('pointerdown',e=>{if(!document.body.classList.contains('so')||e.target.closest&&e.target.closest('#tub')||e.button)return;
-  const r=$('pix').getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){stop();tap();hold=setInterval(tap,220)}},true);
+  const r=$('pix').getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){stop();holdId=e.pointerId;tap();hold=setInterval(tap,220)}},true);
 addEventListener('pointerup',stop,true);addEventListener('pointercancel',stop,true);
 // 한 손가락으로 그림을 누른 채, 다른 손가락으로 메뉴 버튼을 눌러도 되게 함 (브라우저는 두 번째 손가락의 클릭을 만들지 않음)
 let sec=null,syn={b:null,t:0};
-addEventListener('pointerdown',e=>{if(e.pointerType!='touch'||e.isPrimary)return;const b=e.target.closest&&e.target.closest('button');sec=b&&!b.disabled?{b,id:e.pointerId,x:e.clientX,y:e.clientY}:null},true);
+addEventListener('pointerdown',e=>{if(e.pointerType!='touch'||e.isPrimary)return;const b=e.target.closest&&e.target.closest('button');sec=b&&!b.disabled?{b,id:e.pointerId,x:e.clientX,y:e.clientY}:null;const sb=e.target.closest&&e.target.closest('#sheetBody');scr=sb?{sb,id:e.pointerId,y:e.clientY}:null},true);
+let scr=null;
+addEventListener('pointermove',e=>{if(!scr||e.pointerId!=scr.id)return;scr.sb.scrollTop-=e.clientY-scr.y;scr.y=e.clientY},true);
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,e=>{if(scr&&e.pointerId==scr.id)scr=null},true));
 addEventListener('pointerup',e=>{if(!sec||e.pointerId!=sec.id)return;const {b,x,y}=sec;sec=null;
   if(Math.hypot(e.clientX-x,e.clientY-y)<14&&b.contains(document.elementFromPoint(e.clientX,e.clientY))&&!b.disabled){syn={b,t:Date.now()};b.click()}},true);
 addEventListener('click',e=>{if(e.isTrusted&&syn.b&&Date.now()-syn.t<600&&syn.b.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -1222,7 +1226,7 @@ function navDots(){
   set('gLab',open!='gLab'&&S.best>=LAB_AT&&!S.labSeen)
 }
 // 큰 담그기 버튼: 대야와 같은 동작(꾹 누르기 포함)
-$('mtap').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();stop();tap();hold=setInterval(tap,220)});
+$('mtap').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();stop();holdId=e.pointerId;tap();hold=setInterval(tap,220)});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>$('mtap').addEventListener(n,stop));
 $('mtap').addEventListener('contextmenu',e=>e.preventDefault());
 $('mtap').addEventListener('click',e=>{if(e.detail===0)tap()});
